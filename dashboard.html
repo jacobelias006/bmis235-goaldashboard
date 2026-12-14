@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · Jacob's Weekly Time Goals</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topnav">
+    <div class="inner">
+      <a class="brand" href="index.html">Jacob's Weekly Time Goals</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html" class="active">Dashboard</a>
+        <a href="log.html">Log Time</a>
+        <a href="goals.html">My Goals</a>
+        <a href="presentation.html">Presentation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Dashboard</h1>
+    <p class="lead">Where my time went this week, how close I am to each goal, and how much more I need to spend to get there.</p>
+
+    <section class="card" style="padding:1.1rem 1.5rem">
+      <div class="week-bar">
+        <button class="btn outline small" id="prevWeek" type="button" aria-label="Previous week">&larr; Prev</button>
+        <span class="label" id="weekLabel"></span>
+        <button class="btn outline small" id="thisWeek" type="button" hidden>This week</button>
+        <button class="btn outline small" id="nextWeek" type="button" aria-label="Next week">Next &rarr;</button>
+        <a class="btn" href="log.html">+ Log time</a>
+      </div>
+    </section>
+
+    <div class="stats" id="stats"></div>
+
+    <section class="card">
+      <h2>Progress toward my goals</h2>
+      <p class="muted small" id="paceNote" style="margin-bottom:1rem"></p>
+      <div id="goalRows"></div>
+    </section>
+
+    <section class="card">
+      <h2>Hours by day</h2>
+      <div class="legend" id="legend"></div>
+      <div class="chart-wrap" id="chartWrap">
+        <svg id="chart" viewBox="0 0 720 280" role="img" aria-label="Stacked bar chart of hours logged each day this week, by area"></svg>
+        <div class="tooltip" id="tip"></div>
+      </div>
+      <details style="margin-top:1rem">
+        <summary class="muted" style="cursor:pointer">Show as a table</summary>
+        <div style="overflow-x:auto;margin-top:0.75rem"><table id="dayTable"></table></div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 <strong>Jacob Elias</strong> · BMIS 235 Final Project</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    let data = loadData();
+    let weekOffset = 0;
+    const $ = id => document.getElementById(id);
+
+    function round1(n) { return Math.round(n * 10) / 10; }
+
+    function render() {
+      data = loadData();
+      const w = weekInfo(weekOffset);
+      $("weekLabel").textContent = formatWeekLabel(w, weekOffset);
+      $("thisWeek").hidden = weekOffset === 0;
+
+      const entries = entriesInWeek(data, w);
+      const acts = data.activities;
+
+      // Minutes per activity, and per activity per day
+      const byAct = {};
+      const byDay = w.days.map(() => ({}));
+      acts.forEach(a => { byAct[a.id] = 0; });
+      entries.forEach(e => {
+        if (!(e.activityId in byAct)) return;
+        byAct[e.activityId] += e.minutes;
+        const di = w.days.indexOf(e.date);
+        byDay[di][e.activityId] = (byDay[di][e.activityId] || 0) + e.minutes;
+      });
+
+      // Where are we in the week?
+      // dayIndex: 0 = Monday ... 6 = Sunday. Past weeks count as finished; future weeks as not started.
+      const dayIndex = weekOffset === 0 ? (new Date().getDay() + 6) % 7 : (weekOffset < 0 ? 7 : 0);
+      const daysLeft = weekOffset === 0 ? 7 - dayIndex : (weekOffset < 0 ? 0 : 7);
+
+      // ---------- Goal rows ----------
+      let totalLogged = 0, totalGoal = 0, totalNeeded = 0, goalsWithTarget = 0, goalsMet = 0;
+      const rowsHtml = acts.map(a => {
+        const logged = byAct[a.id] / 60;
+        const target = Number(a.target) || 0;
+        totalLogged += logged;
+        if (target <= 0) {
+          return goalRow(a, logged, 0, `<span class="status track">Tracking only</span>`,
+            `<span><b>${round1(logged)} h</b> logged</span><span>No weekly goal set</span>`, null);
+        }
+        goalsWithTarget++;
+        totalGoal += target;
+        const remaining = Math.max(0, target - logged);
+        totalNeeded += remaining;
+        const pct = Math.min(100, logged / target * 100);
+        const pace = target * Math.min(dayIndex, 7) / 7; // where you'd be if you spread it evenly through yesterday
+
+        let status, detail;
+        if (remaining === 0) {
+          goalsMet++;
+          status = `<span class="status met">✓ Goal met</span>`;
+          const extra = logged - target;
+          detail = `<span><b>${round1(logged)} of ${target} h</b></span><span>${extra >= 0.05 ? round1(extra) + " h over your goal" : "Right on your goal"}</span>`;
+        } else if (weekOffset < 0) {
+          status = `<span class="status missed">✕ Missed</span>`;
+          detail = `<span><b>${round1(logged)} of ${target} h</b></span><span>Short by <b>${round1(remaining)} h</b></span>`;
+        } else {
+          const perDay = remaining / daysLeft;
+          if (weekOffset > 0) status = `<span class="status track">Not started</span>`;
+          else if (logged + 1e-9 >= pace) status = `<span class="status pace">● On pace</span>`;
+          else status = `<span class="status behind">▲ Behind</span>`;
+          detail = `<span><b>${round1(logged)} of ${target} h</b> · <b>${round1(remaining)} h</b> to go</span>` +
+            `<span>About <b>${fmtHM(Math.ceil(perDay * 60 / 5) * 5)} a day</b> for the ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span>`;
+        }
+        const paceMark = weekOffset === 0 && dayIndex > 0 ? pace / target * 100 : null;
+        return goalRow(a, logged, pct, status, detail, paceMark);
+      }).join("");
+
+      $("goalRows").innerHTML = acts.length ? rowsHtml
+        : `<p class="empty">No areas yet. <a href="goals.html">Set up your goals</a> to get started.</p>`;
+
+      $("paceNote").textContent = weekOffset === 0
+        ? `"On pace" means you've done at least as much as you would by spreading the goal evenly over the week through yesterday. The thin line on each bar marks that point. "A day" counts today.`
+        : weekOffset < 0 ? "This week is over. Here's how it ended." : "This week hasn't started yet.";
+
+      // ---------- Stat tiles ----------
+      const neededPerDay = daysLeft > 0 ? totalNeeded / daysLeft : 0;
+      $("stats").innerHTML = [
+        stat(round1(totalLogged) + " h", "logged this week"),
+        stat(goalsWithTarget ? `${goalsMet} of ${goalsWithTarget}` : "–", "goals met"),
+        stat(round1(totalNeeded) + " h", totalGoal ? `still needed of ${round1(totalGoal)} h in goals` : "still needed"),
+        weekOffset < 0
+          ? stat(totalGoal ? Math.round(Math.min(totalLogged, totalGoal) / totalGoal * 100) + "%" : "–", "of goal hours reached")
+          : stat(fmtHM(Math.ceil(neededPerDay * 60 / 5) * 5), `a day for ${daysLeft} day${daysLeft === 1 ? "" : "s"} to hit every goal`)
+      ].join("");
+
+      renderChart(w, byDay, weekOffset === 0 ? dayIndex : -1);
+    }
+
+    function stat(num, cap) {
+      return `<div class="stat"><div class="num">${num}</div><div class="cap">${cap}</div></div>`;
+    }
+
+    function goalRow(a, logged, pct, status, detail, paceMark) {
+      return `<div class="goal-row">
+        <div class="goal-head">
+          <span class="goal-name"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span>
+          ${status}
+        </div>
+        <div class="bar" role="progressbar" aria-label="${esc(a.name)} progress" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fill" style="width:${pct}%;background:${a.color}"></div>
+          ${paceMark !== null ? `<div class="pace" style="left:calc(${Math.min(paceMark, 100)}% - 1px)" title="Even pace through yesterday"></div>` : ""}
+        </div>
+        <div class="goal-detail">${detail}</div>
+      </div>`;
+    }
+
+    // ---------- Stacked bar chart (plain SVG) ----------
+    function niceStep(max) {
+      for (const s of [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12]) if (max / s <= 5) return s;
+      return 24;
+    }
+
+    function renderChart(w, byDay, todayIdx) {
+      const svg = $("chart");
+      const acts = data.activities;
+      const W = 720, H = 280, L = 44, R = 10, T = 26, B = 34;
+      const pw = W - L - R, ph = H - T - B;
+      const totals = byDay.map(d => Object.values(d).reduce((s, m) => s + m, 0) / 60);
+      const maxVal = Math.max(1, ...totals);
+      const step = niceStep(maxVal);
+      const yMax = Math.ceil(maxVal / step) * step;
+      const y = v => T + ph - v / yMax * ph;
+      const band = pw / 7, bw = Math.min(56, band * 0.55);
+      let s = "";
+
+      // Gridlines + y labels
+      for (let v = 0; v <= yMax + 1e-9; v += step) {
+        s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#b8bec8" : "#eceef2"}" stroke-width="1"/>`;
+        s += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#5b6573">${v}h</text>`;
+      }
+
+      w.days.forEach((iso, i) => {
+        const cx = L + band * i + band / 2;
+        const x = cx - bw / 2;
+        const segs = acts.filter(a => byDay[i][a.id]).map(a => ({ a, h: byDay[i][a.id] / 60 }));
+        let base = 0;
+        segs.forEach((sg, k) => {
+          const y0 = y(base), y1 = y(base + sg.h);
+          const top = k === segs.length - 1;
+          const gap = k > 0 ? 2 : 0; // 2px white gap between stacked segments
+          const yb = y0 - gap, yt = y1;
+          const hgt = Math.max(0, yb - yt);
+          const r = top ? Math.min(4, hgt, bw / 2) : 0;
+          const d = `M${x},${yb} L${x},${yt + r} Q${x},${yt} ${x + r},${yt} L${x + bw - r},${yt} Q${x + bw},${yt} ${x + bw},${yt + r} L${x + bw},${yb} Z`;
+          s += `<path d="${d}" fill="${sg.a.color}"/>`;
+          base += sg.h;
+        });
+        // Wide invisible hit area for the whole day
+        const dayLabel = fromISO(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        s += `<rect x="${L + band * i}" y="${T}" width="${band}" height="${ph}" fill="transparent" data-day="${i}" data-label="${esc(dayLabel)}"/>`;
+        if (totals[i] > 0) {
+          s += `<text x="${cx}" y="${y(totals[i]) - 7}" text-anchor="middle" font-size="12" font-weight="600" fill="#1b2330">${round1(totals[i])}h</text>`;
+        }
+        const isToday = i === todayIdx;
+        s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="13" fill="${isToday ? "#1b2330" : "#5b6573"}" font-weight="${isToday ? 700 : 400}">${DAY_NAMES[i]}${isToday ? " (today)" : ""}</text>`;
+      });
+      svg.innerHTML = s;
+
+      // Legend (only areas with time this week)
+      const shown = acts.filter(a => byDay.some(d => d[a.id]));
+      $("legend").innerHTML = shown.length
+        ? shown.map(a => `<span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span>`).join("")
+        : `<p class="muted">No time logged this week yet. <a href="log.html">Log some time</a> to see it here.</p>`;
+
+      // Table view
+      const head = `<thead><tr><th>Area</th>${DAY_NAMES.map(d => `<th class="num">${d}</th>`).join("")}<th class="num">Total</th></tr></thead>`;
+      const body = acts.map(a => {
+        const cells = byDay.map(d => d[a.id] ? round1(d[a.id] / 60) : "–");
+        const tot = byDay.reduce((s2, d) => s2 + (d[a.id] || 0), 0) / 60;
+        return `<tr><td>${esc(a.name)}</td>${cells.map(c => `<td class="num">${c}</td>`).join("")}<td class="num"><b>${round1(tot)}</b></td></tr>`;
+      }).join("");
+      $("dayTable").innerHTML = head + `<tbody>${body}</tbody>`;
+      chartData = { byDay, totals };
+    }
+
+    // ---------- Tooltip: hover a day to see its breakdown ----------
+    let chartData = null;
+    const tip = $("tip"), wrap = $("chartWrap");
+    $("chart").addEventListener("mousemove", e => {
+      const t = e.target.closest("[data-day]");
+      if (!t || !chartData) { tip.style.display = "none"; return; }
+      const i = Number(t.dataset.day);
+      const d = chartData.byDay[i];
+      const lines = data.activities.filter(a => d[a.id])
+        .map(a => `<div><span class="dot" style="background:${a.color};width:9px;height:9px;flex-basis:9px"></span> ${esc(a.name)}: <b>${fmtHM(d[a.id])}</b></div>`);
+      tip.innerHTML = `<div style="font-weight:700;margin-bottom:2px">${t.dataset.label}</div>` +
+        (lines.length ? lines.join("") + `<div style="margin-top:2px;opacity:.8">Total ${fmtHM(chartData.totals[i] * 60)}</div>` : `<div style="opacity:.8">Nothing logged</div>`);
+      const rect = wrap.getBoundingClientRect();
+      const x = Math.min(Math.max(e.clientX - rect.left, 90), rect.width - 90);
+      tip.style.left = x + "px";
+      tip.style.top = (e.clientY - rect.top) + "px";
+      tip.style.display = "block";
+    });
+    $("chart").addEventListener("mouseleave", () => { tip.style.display = "none"; });
+
+    $("prevWeek").addEventListener("click", () => { weekOffset--; render(); });
+    $("nextWeek").addEventListener("click", () => { weekOffset++; render(); });
+    $("thisWeek").addEventListener("click", () => { weekOffset = 0; render(); });
+
+    // Refresh if data changes in another tab (e.g. timer stopped on Log Time)
+    window.addEventListener("storage", render);
+    render();
+  </script>
+</body>
+</html>

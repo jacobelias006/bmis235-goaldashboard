@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log Time · Jacob's Weekly Time Goals</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topnav">
+    <div class="inner">
+      <a class="brand" href="index.html">Jacob's Weekly Time Goals</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="log.html" class="active">Log Time</a>
+        <a href="goals.html">My Goals</a>
+        <a href="presentation.html">Presentation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Log Time</h1>
+    <p class="lead">Start the timer when you begin something, or add time you already spent. It all shows up on the dashboard right away.</p>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Timer</h2>
+        <label for="timerActivity">What are you doing?</label>
+        <select id="timerActivity"></select>
+        <div class="timer-display" id="timerDisplay">0:00:00</div>
+        <p class="muted small" id="timerNote" style="margin-bottom:0.75rem">The timer keeps running if you close this page.</p>
+        <div class="form-row">
+          <button class="btn" id="startBtn" type="button">Start</button>
+          <button class="btn" id="stopBtn" type="button" hidden>Stop and save</button>
+          <button class="btn outline" id="cancelBtn" type="button" hidden>Cancel</button>
+        </div>
+        <p class="flash" id="timerFlash"></p>
+      </section>
+
+      <section class="card">
+        <h2>Add time I already spent</h2>
+        <form id="manualForm">
+          <div style="margin-bottom:0.9rem">
+            <label for="manActivity">Area</label>
+            <select id="manActivity"></select>
+          </div>
+          <div class="form-row" style="margin-bottom:0.9rem">
+            <div><label for="manDate">Day</label><input type="date" id="manDate" required></div>
+            <div><label for="manHours">Hours</label><input type="number" id="manHours" min="0" max="24" step="1" value="0"></div>
+            <div><label for="manMins">Minutes</label><input type="number" id="manMins" min="0" max="59" step="5" value="30"></div>
+          </div>
+          <div style="margin-bottom:0.9rem">
+            <label for="manNote">Note (optional)</label>
+            <input id="manNote" maxlength="80" placeholder="e.g. Ch. 6 homework">
+          </div>
+          <button class="btn" type="submit">Add time</button>
+          <span class="muted small" style="margin-left:0.5rem">or quick add for today:</span>
+          <div class="quick">
+            <button class="btn outline small" type="button" data-quick="15">+15 min</button>
+            <button class="btn outline small" type="button" data-quick="30">+30 min</button>
+            <button class="btn outline small" type="button" data-quick="60">+1 h</button>
+            <button class="btn outline small" type="button" data-quick="120">+2 h</button>
+          </div>
+        </form>
+        <p class="flash" id="manFlash"></p>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="week-bar" style="margin-bottom:1rem">
+        <button class="btn outline small" id="prevWeek" type="button" aria-label="Previous week">&larr; Prev</button>
+        <span class="label" id="weekLabel"></span>
+        <button class="btn outline small" id="nextWeek" type="button" aria-label="Next week">Next &rarr;</button>
+      </div>
+      <table>
+        <thead><tr><th>Day</th><th>Area</th><th>Note</th><th class="num">Time</th><th style="width:5rem"></th></tr></thead>
+        <tbody id="entryRows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 <strong>Jacob Elias</strong> · BMIS 235 Final Project</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    let data = loadData();
+    let weekOffset = 0;
+    let tick;
+
+    const $ = id => document.getElementById(id);
+
+    function flash(el, msg) {
+      el.textContent = msg;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.textContent = ""; }, 2500);
+    }
+
+    function addEntry(activityId, date, minutes, note) {
+      data = loadData(); // pick up changes from other tabs
+      data.entries.push({ id: uid(), activityId, date, minutes: Math.round(minutes), note: note || "" });
+      saveData(data);
+      renderEntries();
+    }
+
+    // ---------- Timer ----------
+    function getTimer() {
+      try { return JSON.parse(localStorage.getItem(TIMER_KEY)); } catch (e) { return null; }
+    }
+
+    function renderTimer() {
+      const t = getTimer();
+      const running = !!(t && activityById(data, t.activityId));
+      $("startBtn").hidden = running;
+      $("stopBtn").hidden = !running;
+      $("cancelBtn").hidden = !running;
+      $("timerActivity").disabled = running;
+      clearInterval(tick);
+      if (running) {
+        $("timerActivity").value = t.activityId;
+        const update = () => {
+          const s = Math.floor((Date.now() - t.start) / 1000);
+          $("timerDisplay").textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
+        };
+        update();
+        tick = setInterval(update, 1000);
+        $("timerNote").textContent = "Started at " + new Date(t.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ". It keeps running if you close this page.";
+      } else {
+        $("timerDisplay").textContent = "0:00:00";
+        $("timerNote").textContent = "The timer keeps running if you close this page.";
+      }
+    }
+
+    $("startBtn").addEventListener("click", () => {
+      const activityId = $("timerActivity").value;
+      if (!activityId) return;
+      localStorage.setItem(TIMER_KEY, JSON.stringify({ activityId, start: Date.now() }));
+      renderTimer();
+    });
+
+    $("stopBtn").addEventListener("click", () => {
+      const t = getTimer();
+      localStorage.removeItem(TIMER_KEY);
+      if (t) {
+        const minutes = (Date.now() - t.start) / 60000;
+        const a = activityById(data, t.activityId);
+        if (minutes < 1) {
+          flash($("timerFlash"), "Less than a minute, so nothing was saved.");
+        } else if (a) {
+          // Save to the day the timer was started.
+          addEntry(a.id, toISO(new Date(t.start)), minutes, "Timer");
+          flash($("timerFlash"), `Saved ${fmtHM(minutes)} of ${a.name} ✓`);
+        }
+      }
+      renderTimer();
+    });
+
+    $("cancelBtn").addEventListener("click", () => {
+      if (!confirm("Stop the timer without saving?")) return;
+      localStorage.removeItem(TIMER_KEY);
+      renderTimer();
+    });
+
+    // ---------- Manual entry ----------
+    $("manualForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const h = parseInt($("manHours").value, 10) || 0;
+      const m = parseInt($("manMins").value, 10) || 0;
+      const minutes = h * 60 + m;
+      if (minutes <= 0) { flash($("manFlash"), "Enter some hours or minutes first."); return; }
+      if (minutes > 24 * 60) { flash($("manFlash"), "That's more than a day. Split it across days."); return; }
+      const a = activityById(data, $("manActivity").value);
+      if (!a) return;
+      addEntry(a.id, $("manDate").value, minutes, $("manNote").value.trim());
+      $("manNote").value = "";
+      flash($("manFlash"), `Added ${fmtHM(minutes)} of ${a.name} ✓`);
+    });
+
+    document.querySelectorAll("[data-quick]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const a = activityById(data, $("manActivity").value);
+        if (!a) return;
+        const minutes = Number(btn.dataset.quick);
+        addEntry(a.id, todayISO(), minutes, "");
+        flash($("manFlash"), `Added ${fmtHM(minutes)} of ${a.name} today ✓`);
+      });
+    });
+
+    // ---------- Entries list ----------
+    function renderEntries() {
+      const w = weekInfo(weekOffset);
+      $("weekLabel").textContent = formatWeekLabel(w, weekOffset);
+      const list = entriesInWeek(data, w).sort((x, y) => y.date.localeCompare(x.date));
+      if (list.length === 0) {
+        $("entryRows").innerHTML = `<tr><td colspan="5" class="empty">No time logged this week yet.</td></tr>`;
+        return;
+      }
+      $("entryRows").innerHTML = list.map(e => {
+        const a = activityById(data, e.activityId);
+        const day = fromISO(e.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        return `<tr>
+          <td>${day}</td>
+          <td><span class="goal-name" style="font-weight:600"><span class="dot" style="background:${a ? a.color : "#999"}"></span>${esc(a ? a.name : "Deleted area")}</span></td>
+          <td class="muted">${esc(e.note || "")}</td>
+          <td class="num">${fmtHM(e.minutes)}</td>
+          <td class="num"><button class="btn danger small" data-del="${e.id}" type="button">Delete</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    $("entryRows").addEventListener("click", e => {
+      const id = e.target.dataset.del;
+      if (!id) return;
+      data.entries = data.entries.filter(x => x.id !== id);
+      saveData(data);
+      renderEntries();
+    });
+
+    $("prevWeek").addEventListener("click", () => { weekOffset--; renderEntries(); });
+    $("nextWeek").addEventListener("click", () => { weekOffset++; renderEntries(); });
+
+    // ---------- Start up ----------
+    if (data.activities.length === 0) {
+      document.querySelector("main").insertAdjacentHTML("afterbegin",
+        `<p class="notice">You don't have any areas yet. <a href="goals.html">Add one on My Goals</a> first.</p>`);
+    }
+    fillActivitySelect($("timerActivity"), data);
+    fillActivitySelect($("manActivity"), data);
+    $("manDate").value = todayISO();
+    renderTimer();
+    renderEntries();
+  </script>
+</body>
+</html>
