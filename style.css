@@ -65,7 +65,6 @@ a:hover { text-shadow: 0 0 8px rgba(34, 230, 255, 0.6); }
   flex-wrap: wrap;
 }
 .brand { font-weight: 800; font-size: 1.15rem; color: var(--cyan); text-decoration: none; text-shadow: 0 0 10px rgba(34, 230, 255, 0.5); }
-.brand span { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 61, 242, 0.5); }
 .brand:hover { text-shadow: 0 0 10px rgba(34, 230, 255, 0.5); }
 .topnav nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .topnav nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
@@ -95,18 +94,20 @@ h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
 
 .card {
   background: var(--card);
-  border: 1.5px solid rgba(34, 230, 255, 0.55);
+  --c: var(--cyan);
+  --g: var(--glow-cyan);
+  border: 1.5px solid var(--c);
   border-radius: 18px;
   padding: 1.75rem;
   margin-bottom: 1.5rem;
-  box-shadow: var(--glow-cyan), inset 0 0 24px rgba(34, 230, 255, 0.05);
+  box-shadow: var(--g);
 }
-/* The problem card glows magenta */
-.card.accent-left {
-  border-color: rgba(255, 61, 242, 0.65);
-  box-shadow: var(--glow-magenta), inset 0 0 24px rgba(255, 61, 242, 0.06);
-}
-.card.accent-left h2 { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 61, 242, 0.5); }
+/* Every accent inside a box uses that box's color */
+.card h2, .card h3 { color: var(--c); }
+.card a:not(.btn), .card .problem-line strong { color: var(--c); }
+/* Box color options */
+.card.accent-left, .card.magenta { --c: var(--magenta); --g: var(--glow-magenta); }
+.card.yellow { --c: var(--yellow); --g: var(--glow-yellow); }
 
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
@@ -118,7 +119,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
 /* ---------- Problem statement ---------- */
 .problem-line { margin-bottom: 0.9rem; font-size: 1.05rem; }
 .problem-line:last-child { margin-bottom: 0; }
-.problem-line strong { color: var(--cyan); }
+.problem-line strong { color: var(--c, var(--cyan)); }
 
 /* Placeholder for text Jacob must write himself */
 .todo {
@@ -145,7 +146,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
 }
 .grid-3 > .tool-card:nth-child(2) { --c: var(--magenta); --g: var(--glow-magenta); }
 .grid-3 > .tool-card:nth-child(3) { --c: var(--yellow); --g: var(--glow-yellow); }
-.tool-card h3 { color: var(--c); }
+.card .tool-card h3, .tool-card h3 { color: var(--c); }
 .tool-card:hover { transform: translateY(-2px); box-shadow: var(--g), var(--g); text-shadow: none; }
 .tool-card p { color: var(--muted); }
 
@@ -170,16 +171,16 @@ select option { background: var(--card-solid); color: var(--text); }
   padding: 0.6rem 1.2rem;
   border-radius: 999px;
   border: 1.5px solid transparent;
-  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  background: var(--cyan);
   color: #0a0820;
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
   display: inline-block;
-  box-shadow: 0 0 14px rgba(255, 61, 242, 0.35), 0 0 14px rgba(34, 230, 255, 0.25);
+  box-shadow: 0 0 14px rgba(34, 230, 255, 0.4);
   transition: box-shadow 0.15s, transform 0.15s;
 }
-.btn:hover { box-shadow: 0 0 22px rgba(255, 61, 242, 0.55), 0 0 22px rgba(34, 230, 255, 0.45); text-shadow: none; }
+.btn:hover { box-shadow: 0 0 22px rgba(34, 230, 255, 0.65); text-shadow: none; }
 .btn.outline { background: transparent; color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 8px rgba(34, 230, 255, 0.3); }
 .btn.outline:hover { background: rgba(34, 230, 255, 0.1); box-shadow: var(--glow-cyan); }
 .btn.danger { background: transparent; color: var(--bad-text); border-color: rgba(255, 111, 145, 0.6); box-shadow: none; }
@@ -273,22 +274,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
   margin: 0.5rem 0;
-  color: var(--magenta);
-  text-shadow: 0 0 12px rgba(255, 61, 242, 0.6), 0 0 30px rgba(255, 61, 242, 0.3);
+  color: var(--c, var(--cyan));
+  text-shadow: 0 0 12px rgba(34, 230, 255, 0.55), 0 0 30px rgba(34, 230, 255, 0.25);
 }
 .quick { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
 
 .empty { text-align: center; padding: 1.5rem; color: var(--muted); }
 .notice { background: rgba(34, 230, 255, 0.08); border: 1px solid rgba(34, 230, 255, 0.4); border-radius: 10px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
-.flash { color: var(--good-text); font-weight: 600; min-height: 1.5em; margin-top: 0.5rem; }
+.flash { color: var(--c, var(--cyan)); font-weight: 600; min-height: 1.5em; margin-top: 0.5rem; }
 
 /* ---------- Footer ---------- */
 footer {
   background: rgba(10, 8, 32, 0.85);
-  border-top: 1px solid rgba(255, 61, 242, 0.4);
-  box-shadow: 0 -1px 16px rgba(255, 61, 242, 0.12);
+  border-top: 1px solid rgba(34, 230, 255, 0.35);
+  box-shadow: 0 -1px 16px rgba(34, 230, 255, 0.12);
   text-align: center;
   padding: 1.25rem;
   color: var(--muted);
 }
-footer strong { color: var(--magenta); text-shadow: 0 0 8px rgba(255, 61, 242, 0.5); }
+footer strong { color: var(--cyan); text-shadow: 0 0 8px rgba(34, 230, 255, 0.5); }
