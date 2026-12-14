@@ -159,11 +159,11 @@
     function goalRow(a, logged, pct, status, detail, paceMark) {
       return `<div class="goal-row">
         <div class="goal-head">
-          <span class="goal-name"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span>
+          <span class="goal-name"><span class="dot" style="background:${col(a.color)}"></span>${esc(a.name)}</span>
           ${status}
         </div>
         <div class="bar" role="progressbar" aria-label="${esc(a.name)} progress" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100">
-          <div class="fill" style="width:${pct}%;background:${a.color}"></div>
+          <div class="fill" style="width:${pct}%;background:${col(a.color)};color:${col(a.color)}"></div>
           ${paceMark !== null ? `<div class="pace" style="left:calc(${Math.min(paceMark, 100)}% - 1px)" title="Even pace through yesterday"></div>` : ""}
         </div>
         <div class="goal-detail">${detail}</div>
@@ -191,8 +191,8 @@
 
       // Gridlines + y labels
       for (let v = 0; v <= yMax + 1e-9; v += step) {
-        s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#b8bec8" : "#eceef2"}" stroke-width="1"/>`;
-        s += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#5b6573">${v}h</text>`;
+        s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? "ax-base" : "ax-grid"}" stroke-width="1"/>`;
+        s += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" class="ax-text">${v}h</text>`;
       }
 
       w.days.forEach((iso, i) => {
@@ -208,24 +208,24 @@
           const hgt = Math.max(0, yb - yt);
           const r = top ? Math.min(4, hgt, bw / 2) : 0;
           const d = `M${x},${yb} L${x},${yt + r} Q${x},${yt} ${x + r},${yt} L${x + bw - r},${yt} Q${x + bw},${yt} ${x + bw},${yt + r} L${x + bw},${yb} Z`;
-          s += `<path d="${d}" fill="${sg.a.color}"/>`;
+          s += `<path d="${d}" fill="${col(sg.a.color)}"/>`;
           base += sg.h;
         });
         // Wide invisible hit area for the whole day
         const dayLabel = fromISO(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
         s += `<rect x="${L + band * i}" y="${T}" width="${band}" height="${ph}" fill="transparent" data-day="${i}" data-label="${esc(dayLabel)}"/>`;
         if (totals[i] > 0) {
-          s += `<text x="${cx}" y="${y(totals[i]) - 7}" text-anchor="middle" font-size="12" font-weight="600" fill="#1b2330">${round1(totals[i])}h</text>`;
+          s += `<text x="${cx}" y="${y(totals[i]) - 7}" text-anchor="middle" font-size="12" font-weight="600" class="ax-strong">${round1(totals[i])}h</text>`;
         }
         const isToday = i === todayIdx;
-        s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="13" fill="${isToday ? "#1b2330" : "#5b6573"}" font-weight="${isToday ? 700 : 400}">${DAY_NAMES[i]}${isToday ? " (today)" : ""}</text>`;
+        s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="13" class="${isToday ? "ax-strong" : "ax-text"}" font-weight="${isToday ? 700 : 400}">${DAY_NAMES[i]}${isToday ? " (today)" : ""}</text>`;
       });
       svg.innerHTML = s;
 
       // Legend (only areas with time this week)
       const shown = acts.filter(a => byDay.some(d => d[a.id]));
       $("legend").innerHTML = shown.length
-        ? shown.map(a => `<span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span>`).join("")
+        ? shown.map(a => `<span><span class="dot" style="background:${col(a.color)}"></span>${esc(a.name)}</span>`).join("")
         : `<p class="muted">No time logged this week yet. <a href="log.html">Log some time</a> to see it here.</p>`;
 
       // Table view
@@ -248,7 +248,7 @@
       const i = Number(t.dataset.day);
       const d = chartData.byDay[i];
       const lines = data.activities.filter(a => d[a.id])
-        .map(a => `<div><span class="dot" style="background:${a.color};width:9px;height:9px;flex-basis:9px"></span> ${esc(a.name)}: <b>${fmtHM(d[a.id])}</b></div>`);
+        .map(a => `<div><span class="dot" style="background:${col(a.color)};width:9px;height:9px;flex-basis:9px"></span> ${esc(a.name)}: <b>${fmtHM(d[a.id])}</b></div>`);
       tip.innerHTML = `<div style="font-weight:700;margin-bottom:2px">${t.dataset.label}</div>` +
         (lines.length ? lines.join("") + `<div style="margin-top:2px;opacity:.8">Total ${fmtHM(chartData.totals[i] * 60)}</div>` : `<div style="opacity:.8">Nothing logged</div>`);
       const rect = wrap.getBoundingClientRect();

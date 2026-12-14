@@ -86,7 +86,7 @@
         rows.innerHTML = data.activities.map(a => {
           const count = data.entries.filter(e => e.activityId === a.id).length;
           return `<tr data-id="${a.id}">
-            <td><span class="dot" style="background:${a.color}"></span></td>
+            <td><span class="dot" style="background:${col(a.color)}"></span></td>
             <td><input class="name" value="${esc(a.name)}" maxlength="40" aria-label="Area name"></td>
             <td class="num"><input class="target" type="number" min="0" max="168" step="0.5" value="${a.target}" aria-label="Weekly goal in hours" style="text-align:right"></td>
             <td class="num"><button class="btn danger small del" type="button" data-count="${count}">Delete</button></td>

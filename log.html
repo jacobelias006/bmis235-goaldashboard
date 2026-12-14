@@ -203,7 +203,7 @@
         const day = fromISO(e.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
         return `<tr>
           <td>${day}</td>
-          <td><span class="goal-name" style="font-weight:600"><span class="dot" style="background:${a ? a.color : "#999"}"></span>${esc(a ? a.name : "Deleted area")}</span></td>
+          <td><span class="goal-name" style="font-weight:600"><span class="dot" style="background:${a ? col(a.color) : "#999"}"></span>${esc(a ? a.name : "Deleted area")}</span></td>
           <td class="muted">${esc(e.note || "")}</td>
           <td class="num">${fmtHM(e.minutes)}</td>
           <td class="num"><button class="btn danger small" data-del="${e.id}" type="button">Delete</button></td>
