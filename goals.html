@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Goals · Jacob's Weekly Time Goals</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topnav">
+    <div class="inner">
+      <a class="brand" href="index.html">Jacob's Weekly Time Goals</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="log.html">Log Time</a>
+        <a href="goals.html" class="active">My Goals</a>
+        <a href="presentation.html">Presentation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>My Goals</h1>
+    <p class="lead">The areas I want to track and how many hours a week I want to spend on each. Set a goal of 0 to just track an area without a target. Changes save as you type.</p>
+
+    <section class="card">
+      <h2>Areas and weekly goals</h2>
+      <table>
+        <thead>
+          <tr><th style="width:2rem"></th><th>Area</th><th class="num" style="width:11rem">Weekly goal (hours)</th><th style="width:6rem"></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="flash" id="saved"></p>
+    </section>
+
+    <section class="card">
+      <h2>Add an area</h2>
+      <form id="addForm" class="form-row">
+        <div>
+          <label for="newName">Area name</label>
+          <input id="newName" placeholder="e.g. Reading" maxlength="40" required>
+        </div>
+        <div>
+          <label for="newTarget">Weekly goal (hours)</label>
+          <input id="newTarget" type="number" min="0" max="168" step="0.5" value="5" required>
+        </div>
+        <button class="btn" type="submit" id="addBtn">Add area</button>
+      </form>
+      <p class="muted small" id="limitNote" style="margin-top:0.75rem"></p>
+    </section>
+
+    <section class="card">
+      <h2>My data</h2>
+      <p class="muted" style="margin-bottom:1rem">Everything is saved in this browser only. Download a backup to move it to another device or keep it safe.</p>
+      <div class="form-row">
+        <button class="btn outline" id="exportBtn" type="button">Download backup</button>
+        <label class="btn outline" style="margin:0">Restore from backup<input type="file" id="importFile" accept="application/json" hidden></label>
+        <button class="btn danger" id="resetBtn" type="button">Erase everything</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 <strong>Jacob Elias</strong> · BMIS 235 Final Project</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    let data = loadData();
+    const rows = document.getElementById("rows");
+    const saved = document.getElementById("saved");
+    let flashTimer;
+
+    function flash(msg) {
+      saved.textContent = msg;
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => { saved.textContent = ""; }, 1800);
+    }
+
+    function render() {
+      if (data.activities.length === 0) {
+        rows.innerHTML = `<tr><td colspan="4" class="empty">No areas yet. Add one below.</td></tr>`;
+      } else {
+        rows.innerHTML = data.activities.map(a => {
+          const count = data.entries.filter(e => e.activityId === a.id).length;
+          return `<tr data-id="${a.id}">
+            <td><span class="dot" style="background:${a.color}"></span></td>
+            <td><input class="name" value="${esc(a.name)}" maxlength="40" aria-label="Area name"></td>
+            <td class="num"><input class="target" type="number" min="0" max="168" step="0.5" value="${a.target}" aria-label="Weekly goal in hours" style="text-align:right"></td>
+            <td class="num"><button class="btn danger small del" type="button" data-count="${count}">Delete</button></td>
+          </tr>`;
+        }).join("");
+      }
+      const full = data.activities.length >= MAX_ACTIVITIES;
+      document.getElementById("addBtn").disabled = full;
+      document.getElementById("limitNote").textContent = full
+        ? `You can track up to ${MAX_ACTIVITIES} areas. Delete one to add another.`
+        : `${data.activities.length} of ${MAX_ACTIVITIES} areas used.`;
+    }
+
+    rows.addEventListener("input", e => {
+      const tr = e.target.closest("tr");
+      const a = tr && activityById(data, tr.dataset.id);
+      if (!a) return;
+      if (e.target.classList.contains("name")) {
+        const v = e.target.value.trim();
+        if (!v) return;
+        a.name = v;
+      } else if (e.target.classList.contains("target")) {
+        const v = parseFloat(e.target.value);
+        if (isNaN(v) || v < 0 || v > 168) return;
+        a.target = v;
+      }
+      saveData(data);
+      flash("Saved ✓");
+    });
+
+    rows.addEventListener("click", e => {
+      if (!e.target.classList.contains("del")) return;
+      const tr = e.target.closest("tr");
+      const a = activityById(data, tr.dataset.id);
+      const count = Number(e.target.dataset.count);
+      const msg = count > 0
+        ? `Delete "${a.name}" and the ${count} time ${count === 1 ? "entry" : "entries"} logged for it?`
+        : `Delete "${a.name}"?`;
+      if (!confirm(msg)) return;
+      data.activities = data.activities.filter(x => x.id !== a.id);
+      data.entries = data.entries.filter(x => x.activityId !== a.id);
+      saveData(data);
+      render();
+    });
+
+    document.getElementById("addForm").addEventListener("submit", e => {
+      e.preventDefault();
+      if (data.activities.length >= MAX_ACTIVITIES) return;
+      const name = document.getElementById("newName").value.trim();
+      const target = parseFloat(document.getElementById("newTarget").value);
+      if (!name || isNaN(target)) return;
+      data.activities.push({ id: uid(), name, target, color: nextColor(data) });
+      saveData(data);
+      document.getElementById("newName").value = "";
+      render();
+      flash(`Added "${name}" ✓`);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "time-goals-backup-" + todayISO() + ".json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("importFile").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const d = JSON.parse(await file.text());
+        if (!Array.isArray(d.activities) || !Array.isArray(d.entries)) throw new Error();
+        if (!confirm("Replace everything in this browser with the backup?")) return;
+        data = d;
+        saveData(data);
+        render();
+        flash("Backup restored ✓");
+      } catch (err) {
+        alert("That file isn't a backup from this site.");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Erase all areas and all logged time? This can't be undone.")) return;
+      localStorage.removeItem(STORE_KEY);
+      localStorage.removeItem(TIMER_KEY);
+      data = loadData();
+      render();
+      flash("Reset to the starter areas.");
+    });
+
+    render();
+  </script>
+</body>
+</html>

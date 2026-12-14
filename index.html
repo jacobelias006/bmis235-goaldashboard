@@ -3,75 +3,64 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Goal Dashboard</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: #f5f7fa;
-      color: #1f2933;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      background: #1f3a5f;
-      color: #ffffff;
-      padding: 1.25rem 2rem;
-    }
-
-    header h1 {
-      font-size: 1.5rem;
-    }
-
-    main {
-      flex: 1;
-      max-width: 800px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 3rem 2rem;
-    }
-
-    .hero h2 {
-      font-size: 2rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .hero p {
-      font-size: 1.1rem;
-      line-height: 1.6;
-      color: #52606d;
-    }
-
-    footer {
-      background: #1f3a5f;
-      color: #ffffff;
-      text-align: center;
-      padding: 1rem;
-      font-size: 0.9rem;
-    }
-  </style>
+  <title>Jacob's Weekly Time Goals</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Goal Dashboard</h1>
+  <header class="topnav">
+    <div class="inner">
+      <a class="brand" href="index.html">Jacob's Weekly Time Goals</a>
+      <nav>
+        <a href="index.html" class="active">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="log.html">Log Time</a>
+        <a href="goals.html">My Goals</a>
+        <a href="presentation.html">Presentation</a>
+      </nav>
+    </div>
   </header>
 
   <main>
-    <section class="hero">
-      <h2>Welcome</h2>
-      <p>Set your goals, track your progress, and stay on course. This dashboard is your home base for everything you're working toward.</p>
+    <!-- THE PROBLEM: Jacob's three lines, in his own words -->
+    <section class="card accent-left">
+      <h2>The problem</h2>
+      <p class="problem-line"><strong>The problem:</strong> I do not know how much time I spend on certain things in the week and want to hit goals</p>
+      <p class="problem-line"><strong>How I found it:</strong> <span class="todo">Write in your own words: what you noticed and how you know it's real.</span></p>
+      <p class="problem-line"><strong>What "fixed" looks like:</strong> <span class="todo">Write in your own words: how you'd know the solution worked.</span></p>
+    </section>
+
+    <!-- THE SOLUTION -->
+    <section class="card">
+      <h2>My solution</h2>
+      <p class="muted" style="margin-bottom:1.25rem">A dashboard where I track how long I spend on things during the week and see how much more time I need in each area to reach my goal.</p>
+      <div class="grid-3">
+        <a class="tool-card" href="log.html">
+          <h3>1. Log Time</h3>
+          <p>Start a timer when I begin something, or add time I already spent. Every entry is saved to the day it happened.</p>
+        </a>
+        <a class="tool-card" href="dashboard.html">
+          <h3>2. Dashboard</h3>
+          <p>See this week's hours for each area next to my goal, how many hours are left, and how much I need per day to hit it.</p>
+        </a>
+        <a class="tool-card" href="goals.html">
+          <h3>3. My Goals</h3>
+          <p>Set the areas I care about and a weekly hour goal for each one. Areas with no goal are just tracked.</p>
+        </a>
+      </div>
+      <p style="margin-top:1.25rem"><a class="btn" href="dashboard.html">Open my dashboard</a></p>
+    </section>
+
+    <!-- DID IT WORK?: Jacob's own words -->
+    <section class="card">
+      <h2>Did it work?</h2>
+      <p class="problem-line"><strong>How it was used, and by whom:</strong> <span class="todo">Write in your own words.</span></p>
+      <p class="problem-line"><strong>Did it fix the problem? How do you know:</strong> <span class="todo">Write in your own words.</span></p>
+      <p class="problem-line"><strong>What I changed after testing:</strong> <span class="todo">Write in your own words.</span></p>
     </section>
   </main>
 
   <footer>
-    <p>&copy; 2026 Jacob Elias</p>
+    <p>&copy; 2026 <strong>Jacob Elias</strong> · BMIS 235 Final Project</p>
   </footer>
 </body>
 </html>
