@@ -6,20 +6,22 @@
   <title>Presentation · Jacob's Weekly Time Goals</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    body { background: var(--bg); }
     .slide { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; display: flex; flex-direction: column; justify-content: center; }
     .slide-top { margin-bottom: 2rem; }
     .slide-top .kicker { color: var(--muted); font-weight: 600; }
-    .slide-top h1 { font-size: 3rem; margin: 0.25rem 0 0; }
+    .slide-top h1 { font-size: 3.4rem; margin: 0.25rem 0 0; }
+    .slide-top h1 span { color: var(--magenta); text-shadow: 0 0 12px rgba(255,61,242,.6), 0 0 32px rgba(255,61,242,.3); }
     .slide-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.5rem; align-items: stretch; }
     .slide-grid .card { margin: 0; }
     .slide .problem-line { font-size: 1.2rem; margin-bottom: 1.2rem; }
     .stack { display: grid; gap: 1.5rem; }
-    .big-card { display: block; text-decoration: none; color: inherit; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem; transition: border-color .15s, box-shadow .15s; }
-    .big-card:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(31,95,191,.14); }
+    .big-card { --c: var(--cyan); --g: var(--glow-cyan); display: block; text-decoration: none; color: inherit; background: var(--card); border: 1.5px solid var(--c); border-radius: 18px; padding: 1.75rem; box-shadow: var(--g); transition: transform .15s, box-shadow .15s; }
+    .big-card.alt { --c: var(--yellow); --g: var(--glow-yellow); }
+    .big-card h2 { color: var(--c); }
+    .big-card:hover { transform: translateY(-2px); box-shadow: var(--g), var(--g); text-shadow: none; }
     .big-card h2 { margin-bottom: 0.5rem; }
     .big-card p { color: var(--muted); font-size: 1.05rem; }
-    .big-card .go { color: var(--accent); font-weight: 700; margin-top: 0.75rem; display: inline-block; }
+    .big-card .go { color: var(--c); font-weight: 700; margin-top: 0.75rem; display: inline-block; }
     .back { color: var(--muted); text-decoration: none; font-weight: 600; }
     @media (max-width: 850px) { .slide-grid { grid-template-columns: 1fr; } .slide-top h1 { font-size: 2.2rem; } }
   </style>
@@ -28,7 +30,7 @@
   <div class="slide">
     <div class="slide-top">
       <a class="back" href="index.html">&larr; Back to site</a>
-      <h1>Jacob Elias</h1>
+      <h1>Jacob <span>Elias</span></h1>
       <div class="kicker">BMIS 235 Final Project · Weekly Time Goals Dashboard</div>
     </div>
 
@@ -46,7 +48,7 @@
           <p>A dashboard where I log my time and see how much more I need in each area to hit my weekly goals.</p>
           <span class="go">Open the live dashboard &rarr;</span>
         </a>
-        <a class="big-card" href="takeaways.html">
+        <a class="big-card alt" href="takeaways.html">
           <h2>Takeaways</h2>
           <p>What this made me think, my biggest lesson, and the hardest part.</p>
           <span class="go">Open takeaways &rarr;</span>

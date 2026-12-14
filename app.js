@@ -8,6 +8,14 @@ const MAX_ACTIVITIES = 8;
 // Fixed color order: each activity keeps its color for good, even if others are deleted.
 const COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 
+// The same eight hues, stepped for the dark background. Stored colors stay the same;
+// col() picks the version to draw with.
+const DARK_COLORS = {
+  "#257de0": "#338ced", "#f47230": "#e76624", "#00b894": "#00a888", "#f2a600": "#d28e05",
+  "#ee7fac": "#e24d8b", "#008a17": "#0aac23", "#6a4ce2": "#9887ef", "#ec4647": "#eb6263"
+};
+function col(c) { return DARK_COLORS[c] || c; }
+
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function uid() {
