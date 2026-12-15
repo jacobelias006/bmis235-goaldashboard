@@ -1,0 +1,9 @@
+// Cloudflare settings: serve this folder's HTML, CSS and JS files as a static website.
+{
+  "name": "bmis235-goaldashboard",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./"
+  },
+  "workers_dev": true
+}
